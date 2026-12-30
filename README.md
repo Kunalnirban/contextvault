@@ -213,7 +213,8 @@ Prompts, shown as commands by apps that support them: `resume`, `checkpoint`, `s
 
 - Tested with `pytest`: everything above, including a remote ChatGPT-style link and a local stdio client sharing one vault through the official MCP client, six agents racing for tasks, and config edits for all nine tools on sample files.
 - Tried in a real app: Antigravity 1.6.0 on Windows, told only "resume", continued a chat that was saved from Codex under another account.
-- Not tried yet: the other real apps, ChatGPT's and claude.ai's own connector screens, a real Turso database, real models in Mesh, macOS and Linux. `.github/workflows/build.yml` tests all three systems once the project is on GitHub.
+- Not tried yet: the other real apps, ChatGPT's and claude.ai's own connector screens, a real Turso database, real models in Mesh.
+- Every push is tested on Windows, macOS and Linux with Python 3.10, 3.12 and 3.14 (`.github/workflows/build.yml`).
 - Cursor, VS Code, Windsurf and Claude Desktop chats are not copied by themselves; agents can store them with `save_transcript_chunk`.
 - An agent uses the vault only if it follows its instructions. `ctxvault rules` makes that far more likely.
 - A chat cannot be written back into another account's own chat list; it is loaded into the new chat as context.

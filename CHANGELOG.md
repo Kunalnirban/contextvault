@@ -3,6 +3,7 @@
 - MCP: failures are real MCP errors, read-only and deleting tools are marked, answers and lists are bounded, slow jobs no longer block other callers, `resume`, `checkpoint` and `start` prompts, read-only links.
 - Daily backups, `backup`, `restore`, `doctor`, and a backup before every upgrade. An older version refuses a newer vault.
 - Secret detection covers about 45 key formats plus labelled passwords, also in tasks and messages. `scrub` cleans older entries.
+- Several tools can start at once on a new vault. Codex settings are read correctly on Python 3.10.
 - Cloud sync skips or repairs badly shaped rows instead of stopping.
 
 ## 0.2.0
