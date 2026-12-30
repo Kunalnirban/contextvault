@@ -11,7 +11,7 @@ Nothing was broken. Claude's memory and chat history belong to one account. Sign
 
 I use more than one Claude account, and plenty of people do: a personal one, one from work, one a client set up. I also use Cursor, Antigravity and ChatGPT, and each of those starts from zero too. So I built **Context Vault**, a free memory server that all of them can read and write. You can [get it here](https://kunalyadav.co.in/context-vault) and set it up with two commands.
 
-**Update, December 2026: version 0.2.0 is out.** The first version only knew about Claude. This one connects nine tools on your computer plus ChatGPT and claude.ai, and adds a shared task board, shared skills and a browser dashboard.
+**Update, December 2026: version 0.2.1 is out.** The first version only knew about Claude. This one connects nine tools on your computer plus ChatGPT and claude.ai, and adds a shared task board, shared skills and a browser dashboard.
 
 This post covers the problem, why the obvious fixes fall short, how Context Vault works, and where it still has rough edges.
 
@@ -137,7 +137,7 @@ You can skip the cloud entirely. The vault works offline, and there is folder sy
 You need Python 3.10 or newer. It runs on Windows, macOS and Linux.
 
 ```bash
-pip install https://kunalyadav.co.in/downloads/ctxvault-0.2.0-py3-none-any.whl
+pip install https://kunalyadav.co.in/downloads/ctxvault-0.2.1-py3-none-any.whl
 ctxvault connect all
 ```
 

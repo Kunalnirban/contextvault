@@ -1,4 +1,10 @@
 # Changelog
+## 0.2.1
+- MCP: failures are real MCP errors, read-only and deleting tools are marked, answers and lists are bounded, slow jobs no longer block other callers, `resume`, `checkpoint` and `start` prompts, read-only links.
+- Daily backups, `backup`, `restore`, `doctor`, and a backup before every upgrade. An older version refuses a newer vault.
+- Secret detection covers about 45 key formats plus labelled passwords, also in tasks and messages. `scrub` cleans older entries.
+- Cloud sync skips or repairs badly shaped rows instead of stopping.
+
 ## 0.2.0
 One vault for every AI tool, not only Claude.
 - `connect`: Claude Code, Claude Desktop, Cursor, Antigravity, Qwen Code, Codex, Gemini CLI, VS Code, Windsurf. Personal links for ChatGPT and claude.ai.
@@ -6,9 +12,6 @@ One vault for every AI tool, not only Claude.
 - Task board: exclusive claims with a 2-hour lease, priority, project, labels, review status, comments, history. `start_session`, `claim_task`, `comment_task`.
 - Shared skills: add from a library of 22 popular public skills, any GitHub repository or your own folder; mark to share; suggestions from what your tools use most. `ctxvault skills`, `use_skill`, `suggest_skills`.
 - Chats: `capture` copies them from Claude Code, Codex (also its compressed sessions), Antigravity, Gemini CLI and Qwen Code. Checkpoints. Resume in any tool, also from an earlier message. Private chats and deletion.
-- MCP: failures are real MCP errors, read-only and deleting tools are marked, answers and lists are bounded, slow jobs no longer block other callers, `resume`, `checkpoint` and `start` prompts, read-only links.
-- Daily backups, `backup`, `restore`, `doctor`, and a backup before every upgrade. An older version refuses a newer vault.
-- Secret detection covers about 45 key formats plus labelled passwords, also in tasks and messages. `scrub` cleans older entries.
 - Dashboard: board, memory, skills, chats, messages, connections.
 - Board, messages and skills now sync (folder, Turso) and are part of exports. Update every device before syncing.
 - Imports: ChatGPT export, Codex sessions. `rules` writes shared-context rules to AGENTS.md.

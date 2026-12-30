@@ -314,12 +314,12 @@ function useDialog(c) {
     field("Account name", el("input", {name: "account", required: true, value: c.account || ""}))], async d => { await api("/use", "POST", {...d, client: c.client}); }, "Switch");
 }
 function linkDialog() {
-  form("Create link", [el("div", {cls: "two"}, field("Account", el("input", {name: "account", required: true, placeholder: "personal"})), field("Tool", el("input", {name: "client", required: true, value: "chatgpt"}))), field("Access", el("select", {name: "read_only"}, el("option", {value: ""}, "Read and write"), el("option", {value: "1"}, "Read only")),
+  form("Create link", [el("div", {cls: "two"}, field("Account", el("input", {name: "account", required: true, placeholder: "personal"})), field("Tool", el("input", {name: "client", required: true, value: "chatgpt"}))), field("Access", el("select", {name: "read_only"}, el("option", {value: ""}, "Read and write"), el("option", {value: "1"}, "Read only"))),
     field("Public https address of this server", el("input", {name: "base", type: "url", placeholder: "https://vault.example.com", value: info.public_url || ""})),
     el("p", {cls: "dim", style: "margin:0"}, "ChatGPT and claude.ai run in the cloud, so they need a public https address that forwards to this server.")],
   async d => {
     const r = await api("/connectors", "POST", d);
-    dialog("Link created", el("p", {}, "Paste this as the server URL and choose no authentication. It is shown once. Anyone who has it can read and change your vault."),
+    dialog("Link created", el("p", {}, `Paste this as the server URL and choose no authentication. It is shown once. Anyone who has it can read ${d.read_only ? "" : "and change "}your vault.`),
       el("p", {}, el("code", {}, r.url)), el("div", {cls: "acts"}, btn("Copy", act(async () => { await navigator.clipboard.writeText(r.url); toast("Copied"); }), "main"), btn("Close", () => { dlg.close(); draw(); })));
     return false;
   }, "Create link");

@@ -130,6 +130,27 @@ def push(conn, interactive=None) -> int:
     return len(items)
 
 
+def _whole(r, d):
+    """A row written by something other than this client can lack fields. Fill them in, or skip the row: one odd row
+    must not stop every later sync."""
+    if not isinstance(d, dict):
+        return None
+    if r["kind"] == "memory":
+        body = d.get("body") or d.get("content")
+        if not body:
+            return None
+        kind, tags, when = d.get("type") or d.get("kind"), d.get("tags") or [], d.get("updated_at") or r["updated"]
+        return {**{k: d.get(k) for k in ("conv_id", "source_account", "source_client", "supersedes_id")},
+                "id": d.get("id") or r["id"], "type": kind if kind in db.TYPES else "note",
+                "title": d.get("title") or body.split("\n")[0][:120], "body": body,
+                "tags": tags if isinstance(tags, str) else json.dumps(tags), "created_at": d.get("created_at") or when,
+                "updated_at": when, "deleted": d.get("deleted") or 0, "project": d.get("project") or None,
+                "scope": d.get("scope") or ("project" if d.get("project") else "global"), "visibility": d.get("visibility") or "shared"}
+    need = {"conversation": ("id", "title", "account_id", "client", "started_at", "updated_at", "meta"),
+            "message": ("conv_id", "seq", "role", "content", "content_hash", "ts", "meta"), "tombstone": ("id", "deleted_at")}
+    return d if all(k in d for k in need[r["kind"]]) else None
+
+
 def pull(conn, interactive=None) -> dict:
     tok = token()
     cursor = int(_state(conn, "cloud_cursor", 0))
@@ -139,7 +160,9 @@ def pull(conn, interactive=None) -> dict:
         data = {"memories": [], "conversations": [], "messages": [], "tombstones": []}
         for r in out["rows"]:
             if r["kind"] in PLURAL:
-                data[PLURAL[r["kind"]]].append(_unwrap(r["payload"]))
+                row = _whole(r, _unwrap(r["payload"]))
+                if row:
+                    data[PLURAL[r["kind"]]].append(row)
         for k, v in db.import_rows(conn, data).items():
             total[k] = total.get(k, 0) + v
         cursor = out["cursor"]

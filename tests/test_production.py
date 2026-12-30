@@ -3,6 +3,8 @@ import asyncio
 import json
 import os
 import random
+import re
+import shutil
 import sqlite3
 import string
 import subprocess
@@ -249,3 +251,28 @@ def test_secrets_are_removed_from_tasks_and_messages_and_old_chats():
     assert db.scrub(c) == 1 and db.scrub(c) == 0
     rest = " ".join(str(tuple(r)) for t in ("tasks", "task_events", "agent_messages", "messages") for r in c.execute(f"SELECT * FROM {t}"))
     assert key not in rest and "old" in rest and db.search_messages(c, "old")
+
+
+def test_an_odd_cloud_row_does_not_stop_the_sync(monkeypatch):
+    from ctxvault import cloud
+    c = db.connect()
+    rows = [("memory", {"id": "m1", "kind": "decision", "content": "Saffron header", "tags": ["ui"], "project": "shop", "updated_at": 5}),
+            ("memory", {"id": "m2"}), ("message", {"content": "no chat"}), ("conversation", ["?"]),
+            ("memory", {"id": "m3", "content": "Later row", "updated_at": 6})]
+    out = {"rows": [{"kind": k, "id": str(i), "updated": 5, "payload": json.dumps(d)} for i, (k, d) in enumerate(rows)], "cursor": 9}
+    monkeypatch.setattr(cloud, "token", lambda: "t")
+    monkeypatch.setattr(cloud, "_call", lambda *a, **k: out)
+    assert cloud.pull(c)["memories"] == 2
+    got = {r["id"]: dict(r) for r in c.execute("SELECT * FROM memories")}
+    assert got["m1"]["type"] == "decision" and got["m1"]["title"] == "Saffron header" and got["m1"]["project"] == "shop"
+    assert [m["id"] for m in db.search_memories(c, "saffron")] == ["m1"]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node to parse the script")
+def test_dashboard_script_parses(tmp_path):
+    from importlib.resources import files
+    html = (files("ctxvault") / "dashboard.html").read_text("utf-8")
+    js = tmp_path / "dashboard.js"
+    js.write_text("\n".join(re.findall(r"<script>(.*?)</script>", html, re.S)), "utf-8")
+    r = subprocess.run(["node", "--check", str(js)], capture_output=True, text=True)
+    assert js.stat().st_size > 5000 and r.returncode == 0, r.stderr
