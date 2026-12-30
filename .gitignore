@@ -10,3 +10,6 @@ http_token
 *.db-shm
 # unreadable leftover of the lost source, kept on disk only
 tests/live_cloud_check.py
+
+# Notes about our own hosting, not part of the project
+docs/deploy-handoff.md
