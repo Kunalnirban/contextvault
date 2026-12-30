@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context Vault</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f6f5,#121614);--panel:light-dark(#fff,#1a1f1d);--raise:light-dark(#fff,#222927);
+  --line:light-dark(#d9dfdc,#313a37);--ink:light-dark(#17201d,#e8eeeb);--dim:light-dark(#56635e,#9daba5);
+  --accent:light-dark(#0b6b54,#5fcfae);--on-accent:light-dark(#fff,#08211a);--tint:light-dark(#e2f0eb,#1d332c);
+  --red:light-dark(#a8321f,#ff9a86);--amber:light-dark(#855300,#f0bd63)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:210px minmax(0,1fr);min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+h1{font-size:1.35rem;margin:0;letter-spacing:-.01em}h2{font-size:1rem;margin:0 0 .6rem}
+nav{border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:3px;position:sticky;top:0;height:100vh}
+.brand{font-weight:650;padding:0 10px 14px;font-size:1.05rem}
+nav button{all:unset;box-sizing:border-box;cursor:pointer;padding:8px 10px;border-radius:7px;display:flex;justify-content:space-between;color:var(--dim)}
+nav button:hover{background:var(--tint)}nav button[aria-current=page]{background:var(--tint);color:var(--ink);font-weight:600}
+nav .foot{margin-top:auto;padding:10px;font-size:.82rem;color:var(--dim);overflow-wrap:anywhere}
+:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px}
+main{padding:22px 26px 40px;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}.bar h1{margin-right:auto}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 10px;max-width:100%}
+textarea{width:100%;min-height:90px;resize:vertical}
+.btn{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:7px 13px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}.btn.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.bad{color:var(--red)}
+.board{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:12px;overflow-x:auto;padding-bottom:12px}
+.col{min-height:60vh;border-radius:10px;padding:2px;transition:background .15s}.col.over{background:var(--tint)}
+.col h2{display:flex;justify-content:space-between;padding:4px 8px;font-size:.9rem;margin:0 0 6px}.col h2 span,.dim{color:var(--dim);font-weight:400}
+.card{display:block;width:100%;text-align:left;background:var(--raise);border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.card:hover{border-color:var(--accent)}.card b{display:block;font-weight:600;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.8rem;color:var(--dim);margin-top:5px;overflow-wrap:anywhere}
+.p0{color:var(--red);font-weight:600}.p1{color:var(--amber);font-weight:600}
+.list{display:grid;gap:8px;max-width:900px}.row{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px 14px}
+.row p{margin:.3rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.row .top{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
+.clip{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:9px}
+th,td{text-align:left;padding:8px 12px;border-top:1px solid var(--line);vertical-align:middle}th{font-size:.82rem;color:var(--dim);font-weight:500;border-top:0}
+section{margin-bottom:28px;max-width:900px}.scroll{overflow-x:auto}
+.on{color:var(--accent);font-weight:600}.warn{color:var(--red)}
+.empty{color:var(--dim);padding:26px 8px;max-width:60ch}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);width:min(680px,94vw);max-height:90vh;padding:20px 22px}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+form.grid{display:grid;gap:11px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:11px}
+label{display:grid;gap:3px;font-size:.84rem;color:var(--dim)}label>*{color:var(--ink);font-size:.95rem;width:100%}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.acts .bad{margin-right:auto}
+.log{list-style:none;padding:0;margin:8px 0 0;font-size:.88rem}.log li{padding:7px 0;border-top:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.err{color:var(--red);min-height:1.2em;margin:0}
+code{background:var(--tint);padding:2px 6px;border-radius:5px;overflow-wrap:anywhere;font-family:Consolas,monospace;font-size:.88em}
+#toast{position:fixed;bottom:18px;left:50%;translate:-50% 0;background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}#toast.show{opacity:1}
+@media(max-width:760px){body{display:block}nav{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)}
+  .brand,nav .foot{display:none}nav button{white-space:nowrap;gap:6px}main{padding:16px}.board{grid-template-columns:repeat(5,80vw)}.col{min-height:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav aria-label="Main"></nav>
+<main id="main"></main>
+<dialog id="dlg" aria-labelledby="dlg-title"></dialog>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+// Everything shown here was written by agents or imported, so it is only ever added as text, never as HTML.
+const $ = s => document.querySelector(s), nav = $("nav"), main = $("#main"), dlg = $("#dlg");
+const hash = new URLSearchParams(location.hash.slice(1));
+if (hash.get("token")) { sessionStorage.setItem("ctx-token", hash.get("token")); history.replaceState(null, "", "/"); }
+const STATUS = {todo: "To do", doing: "Doing", review: "Review", blocked: "Blocked", done: "Done"};
+const PRIO = ["Urgent", "High", "Normal", "Low"];
+const VIEWS = {board: "Board", memory: "Memory", skills: "Skills", chats: "Chats", messages: "Messages", connections: "Connections"};
+let view = "board", project = "", account = "", query = "", info = null, lastRev = null, drawing = 0;
+
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (k === "value") n.value = v;
+    else n.setAttribute(k === "cls" ? "class" : k, v === true ? "" : v);
+  }
+  n.append(...kids.flat().filter(k => k != null && k !== false));
+  if (props.value != null) n.value = props.value;
+  return n;
+}
+const btn = (text, fn, cls = "", more = {}) => el("button", {type: "button", cls: "btn " + cls, onclick: fn, ...more}, text);
+const when = t => t ? new Date(t * 1000).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}) : "never";
+const field = (label, input) => el("label", {}, label, input);
+const pick = (name, options, value) => el("select", {name, value}, options.map(([v, t]) => el("option", {value: v}, t)));
+const qs = o => { const p = new URLSearchParams(Object.entries(o).filter(([, v]) => v)); return p.size ? "?" + p : ""; };
+function toast(t) { const n = $("#toast"); n.textContent = t; n.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => n.classList.remove("show"), 2600); }
+
+async function api(path, method = "GET", body) {
+  const headers = {Authorization: "Bearer " + (sessionStorage.getItem("ctx-token") || "")};
+  if (account) headers["X-Ctxvault-Account"] = encodeURIComponent(account) === account ? account : "";
+  if (body) headers["Content-Type"] = "application/json";
+  const r = await fetch("/api" + path, {method, headers, body: body && JSON.stringify(body)});
+  const data = await r.json().catch(() => ({error: "The server sent an unreadable reply"}));
+  if (r.status === 401) { login(); throw new Error("Sign in to continue"); }
+  if (!r.ok) throw Object.assign(new Error(data.error || "Request failed"), {status: r.status, taken: data.taken});
+  return data;
+}
+const act = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message); } };
+
+function login() {
+  nav.replaceChildren(); dlg.close(); lastRev = null; info = null;
+  const input = el("input", {type: "password", id: "tok", autocomplete: "off", required: true});
+  main.replaceChildren(el("form", {cls: "grid", style: "max-width:420px", onsubmit: e => { e.preventDefault(); sessionStorage.setItem("ctx-token", input.value.trim()); draw(); }},
+    el("h1", {}, "Open your vault"), el("p", {cls: "dim"}, "Run ", el("code", {}, "ctxvault dashboard"), " to open this page signed in, or paste the token from the vault folder."),
+    field("Token", input), el("button", {cls: "btn main"}, "Open")));
+}
+
+function drawNav() {
+  const n = {board: info.status.open_tasks, memory: info.status.memories, chats: info.status.conversations, messages: info.status.unread_messages};
+  nav.replaceChildren(el("div", {cls: "brand"}, "Context Vault"),
+    ...Object.entries(VIEWS).map(([k, t]) => el("button", {type: "button", "aria-current": k === view && "page", onclick: () => { view = k; query = ""; draw(); }},
+      t, el("span", {}, n[k] ? String(n[k]) : ""))),
+    el("div", {cls: "foot"}, `v${info.version}`, el("br"), info.owner ? "Owner" : info.you));
+}
+function bar(title, ...extra) {
+  return el("div", {cls: "bar"}, el("h1", {}, title), extra,
+    el("select", {"aria-label": "Project", value: project, onchange: e => { project = e.target.value; draw(); }},
+      el("option", {value: ""}, "All projects"), info.projects.map(p => el("option", {value: p.project}, p.project))));
+}
+const search = label => el("input", {type: "search", placeholder: label, "aria-label": label, value: query,
+  onchange: e => { query = e.target.value; draw(); }});
+
+const drawers = {
+  async board() {
+    const tasks = (await api("/tasks" + qs({project}))).sort((a, b) => a.priority - b.priority || b.updated_at - a.updated_at);
+    const cols = Object.entries(STATUS).map(([s, name]) => {
+      const mine = tasks.filter(t => t.status === s);
+      const shown = s === "done" ? mine.slice(0, 30) : mine;
+      const col = el("div", {cls: "col", role: "group", "aria-label": name,
+        ondragover: e => { e.preventDefault(); col.classList.add("over"); }, ondragleave: () => col.classList.remove("over"),
+        ondrop: act(async e => { e.preventDefault(); col.classList.remove("over"); await save(e.dataTransfer.getData("text/plain"), {status: s}); draw(); })},
+        el("h2", {}, name, el("span", {}, String(mine.length))),
+        shown.map(t => el("button", {type: "button", cls: "card", draggable: "true", ondragstart: e => e.dataTransfer.setData("text/plain", t.id), onclick: act(() => taskDialog(t.id))},
+          el("b", {}, t.title), el("div", {cls: "meta"}, t.priority < 2 && el("span", {cls: "p" + t.priority}, PRIO[t.priority]),
+            el("span", {}, t.owner || "Unassigned"), !project && t.project && el("span", {}, t.project), t.labels.map(l => el("span", {}, "#" + l)),
+            s === "doing" && t.lease_until && t.lease_until * 1000 < Date.now() && el("span", {cls: "p1"}, "Stalled")))));
+      return col;
+    });
+    return [bar("Board", btn("New task", () => taskDialog(), "main")),
+      tasks.length ? el("div", {cls: "board"}, cols) : el("p", {cls: "empty"}, "No tasks yet. Add one here, or let any connected tool add tasks while it works.")];
+  },
+  async memory() {
+    const list = await api("/memories" + qs({q: query, project}));
+    return [bar("Memory", search("Search memories"), btn("Add memory", () => memoryDialog(), "main")),
+      list.length ? el("div", {cls: "list"}, list.map(m => el("article", {cls: "row"},
+        el("div", {cls: "top"}, el("b", {}, m.title), btn("Edit", () => memoryDialog(m))), el("p", {cls: "clip"}, m.body),
+        el("div", {cls: "meta"}, el("span", {}, m.type), el("span", {}, m.project || "All projects"),
+          el("span", {}, [m.source_account, m.source_client].filter(Boolean).join("/") || "unknown"), m.visibility === "private" && el("span", {cls: "p1"}, "Private"), el("span", {}, when(m.updated_at))))))
+        : el("p", {cls: "empty"}, query ? "Nothing matches that search." : "Nothing saved yet. Decisions and facts your tools save show up here.")];
+  },
+  async skills() {
+    const d = await api("/skills" + qs({q: query}));
+    const add = body => act(async e => { const b = e.target; b.disabled = true; b.textContent = "Adding"; try { const r = await api("/skills/add", "POST", body); await skillDialog(r.name); draw(); } finally { b.disabled = false; b.textContent = "Add"; } });
+    const row = (s, side, meta) => el("article", {cls: "row"}, el("div", {cls: "top"}, el("b", {}, s.name), el("span", {}, side)), el("p", {cls: "clip"}, s.description), el("div", {cls: "meta"}, meta.filter(Boolean).map(x => el("span", {}, x))));
+    const fact = s => [`${s.installs.toLocaleString()} installs`, s.license, s.repo, s.note];
+    return [bar("Skills", search("Search your skills"), info.owner && btn("Write a skill", writeSkill), info.owner && btn("Add from GitHub", addSkill, "main")),
+      el("section", {}, el("h2", {}, "In your vault"), d.skills.length ? el("div", {cls: "list"}, d.skills.map(s => row(s, [btn("Read", act(() => skillDialog(s.name))), " ",
+          info.owner && btn(s.shared ? "Stop sharing" : "Share", act(async () => { await api("/skills/" + s.name, "PATCH", {shared: !s.shared}); draw(); }), s.shared ? "" : "main")],
+          [s.shared ? "Shared with every tool" : "Not shared yet", `${s.uses} uses in 90 days`, s.license, s.added_by])))
+        : el("p", {cls: "empty"}, query ? "Nothing matches that search." : "No skills yet. Add one below, read it, then share it with every tool.")),
+      !query && d.suggested.length > 0 && el("section", {}, el("h2", {}, "Suggested for you"), el("div", {cls: "list"}, d.suggested.map(s => row(s,
+          s.in_vault ? btn("Read", act(() => skillDialog(s.name))) : info.owner && btn("Add", add({library: s.name}), "main"), s.in_vault ? [s.why] : fact(s))))),
+      !query && el("section", {}, el("h2", {}, "Library"), el("p", {cls: "dim"}, "Popular public skills, pinned to the version we reviewed. Read a skill before you share it."), el("div", {cls: "list"}, d.library.map(s => row(s,
+          s.added ? el("span", {cls: "dim"}, "Added") : info.owner && btn("Add", add({library: s.name})), fact(s)))))].filter(Boolean);
+  },
+  async chats() {
+    const [d, cap] = await Promise.all([api("/chats" + qs({q: query, project, account})), info.owner && !query ? api("/capture") : null]);
+    const toggle = t => act(async e => { const b = e.target; if (!t.on && !confirm(`Copy your ${t.label} chats into the vault, now and from then on? Every account and link you connect can read them, except chats you mark private.`)) return;
+      b.disabled = true; b.textContent = "Working"; try { await api("/capture", "POST", {client: t.client, on: !t.on}); } finally { draw(); } });
+    const items = d.hits ? d.hits.map(h => [h.conv_id, h.chat, h.snippet, [h.account, h.project, when(h.ts)]])
+      : d.chats.map(c => [c.id, c.title, "", [[c.account_id, c.client].filter(Boolean).join("/"), c.project, c.private ? "Private" : "", `${c.n} messages`, when(c.updated_at)]]);
+    return [bar("Chats", search("Search every chat")),
+      cap && el("details", {open: !cap.tools.some(t => t.on)}, el("summary", {style: "cursor:pointer;font-weight:600;padding:8px 0"}, "Copy chats automatically" + (cap.tools.some(t => t.on) ? ": " + cap.tools.filter(t => t.on && t.found).map(t => t.label).join(", ") : "")), el("p", {cls: "dim"}, `Turn on a tool to keep its chats here and resume them anywhere. ${cap.unsupported.join(", ")} keep no chat file we can read, so there the agent saves its own notes and checkpoints.`),
+        el("div", {cls: "list"}, cap.tools.filter(t => t.found).map(t => el("article", {cls: "row"}, el("div", {cls: "top"}, el("b", {}, t.label), btn(t.on ? "Turn off" : "Turn on", toggle(t), t.on ? "" : "main")), el("div", {cls: "meta"}, el("span", {}, t.on ? "On, updated every minute" : "Off"), el("span", {}, `${t.chats} ${t.chats === 1 ? "chat" : "chats"}`)))))),
+      cap && el("h2", {}, "Saved chats"),
+      items.length ? el("div", {cls: "list"}, items.map(([id, title, text, meta]) => el("button", {type: "button", cls: "card", onclick: act(() => chatDialog(id))},
+        el("b", {}, title || "Untitled"), text && el("div", {cls: "clip"}, text), el("div", {cls: "meta"}, meta.filter(Boolean).map(x => el("span", {}, x))))))
+        : el("p", {cls: "empty"}, query ? "Nothing matches that search." : "No chats yet. Turn on a tool above, or import a ChatGPT or claude.ai export from the command line.")].filter(Boolean);
+  },
+  async messages() {
+    const list = await api("/messages" + qs({project}));
+    return [bar("Messages", btn("Send message", messageDialog, "main")),
+      list.length ? el("div", {cls: "list"}, list.map(m => el("article", {cls: "row"},
+        el("div", {cls: "top"}, el("b", {}, m.topic || "note"), el("span", {cls: "dim"}, when(m.ts))), el("p", {}, m.body),
+        el("div", {cls: "meta"}, `${m.from_agent} to ${m.to_agent === "*" ? "everyone" : m.to_agent}`))))
+        : el("p", {cls: "empty"}, "No messages yet. Agents use these to hand work to each other.")];
+  },
+  async connections() {
+    if (!info.owner) return [bar("Connections"), el("p", {cls: "empty"}, "Only the vault owner can see connections.")];
+    const table = (heads, rows) => el("div", {cls: "scroll"}, el("table", {}, el("thead", {}, el("tr", {}, heads.map(h => el("th", {scope: "col"}, h)))),
+      el("tbody", {}, rows.map(r => el("tr", {}, r.map(c => el("td", {}, c)))))));
+    return [bar("Connections"),
+      el("section", {}, el("h2", {}, "Tools on this computer"), table(["Tool", "State", "Account", ""], info.clients.map(c => [c.label,
+        c.state === "connected" ? el("span", {cls: "on"}, "Connected") : c.state === "config unreadable" ? el("span", {cls: "warn"}, "Config unreadable") : c.installed ? "Not connected" : el("span", {cls: "dim"}, "Not installed"),
+        c.account || el("span", {cls: "dim"}, "Not set"),
+        c.state === "connected" ? btn("Switch account", () => useDialog(c)) : c.installed ? el("code", {}, `ctxvault connect ${c.client}`) : ""]))),
+      el("section", {}, el("h2", {}, "Links for ChatGPT, claude.ai and other computers"),
+        info.connectors.length ? table(["Account", "Tool", "Last used", ""], info.connectors.map(c => [c.account, c.client, when(c.last_used),
+          btn("Revoke", act(async () => { if (confirm(`Revoke the link for ${c.account}/${c.client}? It stops working at once.`)) { await api("/connectors/" + c.id, "DELETE"); draw(); } }), "bad")]))
+          : el("p", {cls: "dim"}, "No links yet."), el("p", {}, btn("Create link", linkDialog, "main"))),
+      el("section", {}, el("h2", {}, "Accounts"), info.accounts.length ? table(["Account", "Chats", "Memories", ""], info.accounts.map(a => [a.account, String(a.conversations), String(a.memories),
+          btn(account === a.account ? "Stop viewing as" : "View as", () => { account = account === a.account ? "" : a.account; draw(); }, "", {"aria-pressed": String(account === a.account)})]))
+          : el("p", {cls: "dim"}, "Accounts appear once a tool saves something.")),
+      el("p", {cls: "dim"}, "Vault folder: ", el("code", {}, info.home))];
+  }
+};
+
+async function draw() {
+  const turn = ++drawing;
+  try {
+    const fresh = await api("/overview");
+    if (turn !== drawing) return;
+    info = fresh;
+    const nodes = await drawers[view]();
+    if (turn !== drawing) return;
+    drawNav(); main.replaceChildren(...nodes);
+    lastRev = (await api("/rev")).rev;
+  } catch (e) { if (info) toast(e.message); }
+}
+
+function dialog(title, ...kids) { dlg.replaceChildren(el("h2", {id: "dlg-title"}, title), ...kids.flat().filter(k => k != null && k !== false)); if (!dlg.open) dlg.showModal(); }
+function form(title, fields, submit, label = "Save", danger) {
+  const err = el("p", {cls: "err", role: "alert"});
+  const f = el("form", {cls: "grid", onsubmit: async e => {
+    e.preventDefault(); err.textContent = "";
+    const b = f.querySelector("[type=submit]"); b.disabled = true;
+    try { if (await submit(Object.fromEntries(new FormData(f))) !== false) { dlg.close(); draw(); } }
+    catch (x) { err.textContent = x.message; } finally { b.disabled = false; }
+  }}, fields, err, el("div", {cls: "acts"}, danger, btn("Close", () => dlg.close()), el("button", {type: "submit", cls: "btn main"}, label)));
+  return dialog(title, f), f;
+}
+async function save(id, patch) {
+  try { return await api("/tasks/" + encodeURIComponent(id), "PATCH", patch); }
+  catch (e) {
+    if (e.taken && confirm(e.message + "\n\nChange it anyway?")) return api("/tasks/" + encodeURIComponent(id), "PATCH", {...patch, force: true});
+    throw e;
+  }
+}
+const words = s => s.split(",").map(x => x.trim()).filter(Boolean);
+async function taskDialog(id) {
+  const t = id ? await api("/tasks/" + encodeURIComponent(id)) : {title: "", description: "", status: "todo", priority: 2, project, owner: "", labels: [], depends_on: [], result: ""};
+  const f = form(id ? `Task ${id}` : "New task", [
+    field("Title", el("input", {name: "title", required: true, maxlength: 200, value: t.title})),
+    field("Details", el("textarea", {name: "description", value: t.description || ""})),
+    el("div", {cls: "two"}, field("Status", pick("status", Object.entries(STATUS), t.status)), field("Priority", pick("priority", PRIO.map((p, i) => [String(i), p]), String(t.priority))),
+      field("Assigned to", el("input", {name: "owner", value: t.owner || "", list: "who", placeholder: "Anyone"})), field("Project", el("input", {name: "project", value: t.project || "", list: "projs"}))),
+    el("datalist", {id: "who"}, info.accounts.map(a => el("option", {value: a.account})), (info.clients || []).filter(c => c.installed).map(c => el("option", {value: c.client}))),
+    el("datalist", {id: "projs"}, info.projects.map(p => el("option", {value: p.project}))),
+    el("div", {cls: "two"}, field("Labels, separated by commas", el("input", {name: "labels", value: t.labels.join(", ")})), field("Waits for task IDs", el("input", {name: "depends_on", value: t.depends_on.join(", ")}))),
+    id && field("Result", el("textarea", {name: "result", value: t.result || ""}))
+  ], async d => {
+    const next = {...d, priority: Number(d.priority), labels: words(d.labels), depends_on: words(d.depends_on)};
+    if (!id) return void await api("/tasks", "POST", next);
+    const patch = {};  // send only what changed, so an agent's update made meanwhile is not undone
+    for (const [k, v] of Object.entries(next)) if (JSON.stringify(v) !== JSON.stringify(t[k] ?? "")) patch[k] = v;
+    if (Object.keys(patch).length) await save(id, patch);
+  }, id ? "Save" : "Add task", id && btn("Delete", act(async () => { if (confirm("Delete this task and its history?")) { await api("/tasks/" + encodeURIComponent(id), "DELETE"); dlg.close(); draw(); } }), "bad"));
+  if (!id) return;
+  const note = el("input", {name: "note", "aria-label": "Comment", placeholder: "Write a comment", style: "flex:1", required: true});
+  dlg.append(el("h2", {style: "margin-top:18px"}, "History"),
+    el("form", {cls: "bar", style: "margin:0", onsubmit: act(async e => { e.preventDefault(); await api(`/tasks/${encodeURIComponent(id)}/comments`, "POST", {body: note.value}); taskDialog(id); })}, note, el("button", {cls: "btn"}, "Comment")),
+    el("ul", {cls: "log"}, t.events.map(e => el("li", {}, el("span", {cls: "dim"}, `${when(e.ts)}  ${e.actor}  ${e.kind === "comment" ? "" : e.kind.replace("_", " ") + " "}`), e.body || ""))));
+}
+function memoryDialog(m) {
+  form(m ? "Edit memory" : "Add memory", [
+    field("Title", el("input", {name: "title", required: true, maxlength: 200, value: m?.title || ""})), field("What should every tool know?", el("textarea", {name: "body", required: true, value: m?.body || ""})),
+    !m && el("div", {cls: "two"}, field("Kind", pick("type", ["note", "fact", "preference", "decision"].map(x => [x, x]), "note")),
+      field("Project", pick("project", [["", "All projects"], ...info.projects.map(p => [p.project, p.project])], project)))
+  ], async d => { await (m ? api("/memories/" + m.id, "PATCH", d) : api("/memories", "POST", d)); }, "Save",
+    m && btn("Forget", act(async () => { if (confirm("Delete this memory for every tool? This cannot be undone.")) { await api("/memories/" + m.id, "DELETE"); dlg.close(); draw(); } }), "bad"));
+}
+async function skillDialog(name) {
+  const s = await api("/skills/" + name), files = Object.keys(s.files);
+  const text = el("p", {style: "white-space:pre-wrap;overflow-wrap:anywhere"}, s.files["SKILL.md"]);
+  dialog(name, el("p", {cls: "dim"}, "Agents will follow this text, so read it before you share it.", s.source ? ` Source: ${s.source}` : ""),
+    files.length > 1 && field("File", el("select", {onchange: e => { text.textContent = s.files[e.target.value]; }}, files.sort((a, b) => (b === "SKILL.md") - (a === "SKILL.md") || a.localeCompare(b)).map(f => el("option", {value: f}, f)))) || "", text,
+    el("div", {cls: "acts"}, info.owner && btn("Delete", act(async () => { if (confirm(`Delete ${name} from the vault?`)) { await api("/skills/" + name, "DELETE"); dlg.close(); draw(); } }), "bad"), btn("Close", () => dlg.close()),
+      info.owner && btn(s.shared ? "Stop sharing" : "Share with every tool", act(async () => { await api("/skills/" + name, "PATCH", {shared: !s.shared}); dlg.close(); draw(); }), "main")));
+}
+function addSkill() {
+  form("Add a skill from GitHub", [field("Repository", el("input", {name: "repo", required: true, placeholder: "owner/repo"})), field("Skill name or path", el("input", {name: "skill", required: true})),
+    el("p", {cls: "dim", style: "margin:0"}, "This skill has not been reviewed. Read it before you share it.")],
+  async d => { const r = await api("/skills/add", "POST", d); await skillDialog(r.name); draw(); return false; }, "Add");
+}
+function writeSkill() {
+  form("Write a skill", [field("SKILL.md", el("textarea", {name: "text", required: true, style: "min-height:300px", value: "---\nname: my-skill\ndescription: Use this when ...\n---\n\n"}))],
+    async d => { await api("/skills", "POST", d); });
+}
+async function chatDialog(id) {
+  const c = await api("/chats/" + encodeURIComponent(id));
+  const path = "/chats/" + encodeURIComponent(id);
+  const ask = at => `Resume Context Vault chat ${id}` + (at ? ` at message ${at}` : "") + ": call resume_conversation with this id" + (at ? ` and at=${at}` : "") + " and carry on from there.";
+  const copy = (what, text) => act(async e => { const b = e.target, old = b.textContent; await navigator.clipboard.writeText(await text()); b.textContent = what; setTimeout(() => { b.textContent = old; }, 1800); });
+  dialog(c.title || "Untitled", el("p", {cls: "dim"}, `Held in ${[c.account, c.tool].filter(Boolean).join("/") || "an unknown tool"}. Paste the prompt into any connected tool to carry on, or paste the whole text into one that is not connected.`),
+    el("div", {cls: "acts", style: "justify-content:flex-start"}, btn("Copy resume prompt", copy("Copied", () => ask()), "main"), btn("Copy as text", copy("Copied", async () => (await api(path + "/text")).text))),
+    c.checkpoint && el("section", {}, el("h2", {}, "Resume point"), el("p", {style: "white-space:pre-wrap"}, c.checkpoint.body)),
+    c.earlier_messages > 0 && el("p", {cls: "dim"}, `${c.earlier_messages} earlier messages are not shown here.`),
+    el("ul", {cls: "log"}, c.last_messages.map(m => el("li", {}, el("div", {style: "display:flex;justify-content:space-between;align-items:center;gap:12px"}, el("b", {}, m.role === "user" ? "You" : "Assistant"), btn("Resume from here", copy("Prompt copied", () => ask(m.seq)))), m.content))),
+    el("div", {cls: "acts"}, info.owner && btn("Delete", act(async () => { if (confirm("Delete this chat from the vault? This cannot be undone. The original in the tool stays.")) { await api(path, "DELETE"); dlg.close(); draw(); } }), "bad"),
+      info.owner && btn(c.private ? "Make visible to all accounts" : "Make private", act(async () => { await api(path, "PATCH", {private: !c.private}); dlg.close(); draw(); })), btn("Close", () => dlg.close())));
+}
+function messageDialog() {
+  form("Send message", [field("To (a tool, an account, or * for everyone)", el("input", {name: "to", required: true, value: "*"})), field("Subject", el("input", {name: "topic", maxlength: 100})),
+    field("Message", el("textarea", {name: "body", required: true}))], async d => { await api("/messages", "POST", {...d, project}); }, "Send");
+}
+function useDialog(c) {
+  form(`Switch account in ${c.label}`, [el("p", {cls: "dim", style: "margin:0"}, "Use this after you sign in to the tool with a different login. It applies to the tool's next action."),
+    field("Account name", el("input", {name: "account", required: true, value: c.account || ""}))], async d => { await api("/use", "POST", {...d, client: c.client}); }, "Switch");
+}
+function linkDialog() {
+  form("Create link", [el("div", {cls: "two"}, field("Account", el("input", {name: "account", required: true, placeholder: "personal"})), field("Tool", el("input", {name: "client", required: true, value: "chatgpt"}))),
+    field("Public https address of this server", el("input", {name: "base", type: "url", placeholder: "https://vault.example.com", value: info.public_url || ""})),
+    el("p", {cls: "dim", style: "margin:0"}, "ChatGPT and claude.ai run in the cloud, so they need a public https address that forwards to this server.")],
+  async d => {
+    const r = await api("/connectors", "POST", d);
+    dialog("Link created", el("p", {}, "Paste this as the server URL and choose no authentication. It is shown once. Anyone who has it can read and change your vault."),
+      el("p", {}, el("code", {}, r.url)), el("div", {cls: "acts"}, btn("Copy", act(async () => { await navigator.clipboard.writeText(r.url); toast("Copied"); }), "main"), btn("Close", () => { dlg.close(); draw(); })));
+    return false;
+  }, "Create link");
+}
+setInterval(async () => {
+  if (!info || document.hidden || dlg.open || main.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) return;
+  try { const {rev} = await api("/rev"); if (lastRev && rev !== lastRev) draw(); } catch { /* the next tick tries again */ }
+}, 4000);
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+name: build
+on: [push, pull_request]
+jobs:
+  test-and-package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -e ".[dev,crypto]" pyinstaller
+      - run: pytest -q
+      - run: pyinstaller --onefile --name ctxvault --copy-metadata mcp --collect-data ctxvault --exclude-module mcp.cli --hidden-import uvicorn.logging --hidden-import uvicorn.protocols.http.auto --hidden-import uvicorn.lifespan.on --paths src launcher.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ctxvault-${{ matrix.os }}
+          path: dist/*

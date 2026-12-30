@@ -1,0 +1,12 @@
+__pycache__/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+*.db
+http_token
+.env
+*.db-wal
+*.db-shm
+# unreadable leftover of the lost source, kept on disk only
+tests/live_cloud_check.py

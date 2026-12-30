@@ -1,0 +1,235 @@
+{
+ "as_of": "2026-12-28",
+ "installs_from": "https://skills.sh",
+ "skills": [
+  {
+   "name": "modern-web-guidance",
+   "repo": "GoogleChrome/modern-web-guidance",
+   "path": "skills/modern-web-guidance",
+   "commit": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
+   "description": "Look up current HTML, CSS and browser features from the Chrome team before writing web code.",
+   "license": "Apache-2.0",
+   "installs": 124517,
+   "topic": "web",
+   "note": "Runs the latest modern-web-guidance package from npm, which is not pinned"
+  },
+  {
+   "name": "frontend-design",
+   "repo": "anthropics/skills",
+   "path": "skills/frontend-design",
+   "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+   "description": "Design pages with a clear point of view instead of the usual generated look.",
+   "license": "Apache-2.0",
+   "installs": 1306749,
+   "topic": "design"
+  },
+  {
+   "name": "vercel-react-best-practices",
+   "repo": "vercel-labs/agent-skills",
+   "path": "skills/react-best-practices",
+   "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+   "description": "Performance rules for React and Next.js, ordered by how much each one helps.",
+   "license": "MIT",
+   "installs": 1024226,
+   "topic": "react"
+  },
+  {
+   "name": "vercel-composition-patterns",
+   "repo": "vercel-labs/agent-skills",
+   "path": "skills/composition-patterns",
+   "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+   "description": "Structure React components so they stay flexible without piles of boolean props.",
+   "license": "MIT",
+   "installs": 528302,
+   "topic": "react"
+  },
+  {
+   "name": "webapp-testing",
+   "repo": "anthropics/skills",
+   "path": "skills/webapp-testing",
+   "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+   "description": "Test a local web app in a real browser with Playwright scripts.",
+   "license": "Apache-2.0",
+   "installs": 245173,
+   "topic": "testing",
+   "note": "Needs Python and Playwright; its helper runs the server commands you give it"
+  },
+  {
+   "name": "grilling",
+   "repo": "mattpocock/skills",
+   "path": "skills/productivity/grilling",
+   "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+   "description": "Question you about a plan, round by round, until nothing important is left unsaid.",
+   "license": "MIT",
+   "installs": 1343516,
+   "topic": "planning"
+  },
+  {
+   "name": "to-spec",
+   "repo": "mattpocock/skills",
+   "path": "skills/engineering/to-spec",
+   "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+   "description": "Turn the current conversation into a written spec with user stories and decisions.",
+   "license": "MIT",
+   "installs": 963508,
+   "topic": "planning",
+   "note": "Publishes to your issue tracker"
+  },
+  {
+   "name": "writing-plans",
+   "repo": "obra/superpowers",
+   "path": "skills/writing-plans",
+   "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+   "description": "Break a spec into small tasks that another engineer or agent can carry out.",
+   "license": "MIT",
+   "installs": 349612,
+   "topic": "planning"
+  },
+  {
+   "name": "prototype",
+   "repo": "mattpocock/skills",
+   "path": "skills/engineering/prototype",
+   "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+   "description": "Build a quick throwaway version to settle a design or logic question.",
+   "license": "MIT",
+   "installs": 1231893,
+   "topic": "planning"
+  },
+  {
+   "name": "handoff",
+   "repo": "mattpocock/skills",
+   "path": "skills/productivity/handoff",
+   "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+   "description": "Write a handoff so another agent or account can continue the work.",
+   "license": "MIT",
+   "installs": 1292425,
+   "topic": "teamwork"
+  },
+  {
+   "name": "tdd",
+   "repo": "mattpocock/skills",
+   "path": "skills/engineering/tdd",
+   "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+   "description": "Write tests first, one behaviour at a time, that survive a refactor.",
+   "license": "MIT",
+   "installs": 1402074,
+   "topic": "testing",
+   "note": "Works best with codebase-design"
+  },
+  {
+   "name": "test-driven-development",
+   "repo": "obra/superpowers",
+   "path": "skills/test-driven-development",
+   "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+   "description": "A strict version of test-first work: no code before a failing test.",
+   "license": "MIT",
+   "installs": 326025,
+   "topic": "testing",
+   "note": "Tells agents to delete code written before its test"
+  },
+  {
+   "name": "diagnosing-bugs",
+   "repo": "mattpocock/skills",
+   "path": "skills/engineering/diagnosing-bugs",
+   "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+   "description": "Find hard bugs by building a fast check that fails first, then testing causes.",
+   "license": "MIT",
+   "installs": 1085135,
+   "topic": "debugging"
+  },
+  {
+   "name": "systematic-debugging",
+   "repo": "obra/superpowers",
+   "path": "skills/systematic-debugging",
+   "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+   "description": "Find the root cause before changing anything, in four steps.",
+   "license": "MIT",
+   "installs": 392484,
+   "topic": "debugging"
+  },
+  {
+   "name": "verification-before-completion",
+   "repo": "obra/superpowers",
+   "path": "skills/verification-before-completion",
+   "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+   "description": "Run the check and read its result before saying that work is done.",
+   "license": "MIT",
+   "installs": 330451,
+   "topic": "review"
+  },
+  {
+   "name": "code-review",
+   "repo": "mattpocock/skills",
+   "path": "skills/engineering/code-review",
+   "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+   "description": "Review a change twice: against the project's standards and against what was asked.",
+   "license": "MIT",
+   "installs": 1053364,
+   "topic": "review",
+   "note": "Needs a tool with sub-agents"
+  },
+  {
+   "name": "improve-codebase-architecture",
+   "repo": "mattpocock/skills",
+   "path": "skills/engineering/improve-codebase-architecture",
+   "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+   "description": "Find places where the structure of a codebase makes work harder, with a visual report.",
+   "license": "MIT",
+   "installs": 1423008,
+   "topic": "architecture",
+   "note": "Works with grilling and codebase-design; the report loads scripts from public CDNs"
+  },
+  {
+   "name": "codebase-design",
+   "repo": "mattpocock/skills",
+   "path": "skills/engineering/codebase-design",
+   "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+   "description": "A shared vocabulary for designing modules and interfaces.",
+   "license": "MIT",
+   "installs": 1115690,
+   "topic": "architecture"
+  },
+  {
+   "name": "domain-modeling",
+   "repo": "mattpocock/skills",
+   "path": "skills/engineering/domain-modeling",
+   "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+   "description": "Keep a project glossary and record important decisions as they are made.",
+   "license": "MIT",
+   "installs": 1160069,
+   "topic": "architecture"
+  },
+  {
+   "name": "research",
+   "repo": "mattpocock/skills",
+   "path": "skills/engineering/research",
+   "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
+   "description": "Research a question from primary sources and save the findings with citations.",
+   "license": "MIT",
+   "installs": 950762,
+   "topic": "research",
+   "note": "Needs a tool with sub-agents"
+  },
+  {
+   "name": "mcp-builder",
+   "repo": "anthropics/skills",
+   "path": "skills/mcp-builder",
+   "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+   "description": "Build good MCP servers in TypeScript or Python.",
+   "license": "Apache-2.0",
+   "installs": 163989,
+   "topic": "mcp"
+  },
+  {
+   "name": "caveman",
+   "repo": "JuliusBrussee/caveman",
+   "path": "skills/caveman",
+   "commit": "95227c7c981aa64e97c2398cb3d704e2612fe4b7",
+   "description": "Very short answers that keep every technical fact, to save tokens.",
+   "license": "Apache-2.0",
+   "installs": 698378,
+   "topic": "writing",
+   "note": "Changes how the agent talks until you say stop caveman"
+  }
+ ]
+}

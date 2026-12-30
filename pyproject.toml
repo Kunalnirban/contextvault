@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ctxvault"
+version = "0.2.0"
+description = "One shared memory, chat history and task board for all your AI tools and accounts (local SQLite + MCP)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["mcp>=1.10,<2", "zstandard>=0.22"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+crypto = ["cryptography>=42"]
+
+[project.scripts]
+ctxvault = "ctxvault.cli:main"
+ctxvault-mcp = "ctxvault.mcp_server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ctxvault = ["dashboard.html", "skill_library.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
