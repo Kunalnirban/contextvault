@@ -108,7 +108,7 @@ def _parse(c: Client, p: Path, text: str) -> dict:
         try:
             import tomllib
         except ImportError:  # Python 3.10
-            return {"mcp_servers": {NAME: {}}} if _TOML_OURS.search(text) else {}
+            import tomli as tomllib
         try:
             return tomllib.loads(text)
         except tomllib.TOMLDecodeError as e:

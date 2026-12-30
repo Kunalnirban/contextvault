@@ -138,6 +138,17 @@ def test_many_processes_share_one_vault():
     assert c.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
+def test_first_start_waits_for_another_tool(monkeypatch):
+    real, tries = db._set_up, []
+    def busy(conn):
+        tries.append(1)
+        if len(tries) < 4:
+            raise sqlite3.OperationalError("database is locked")
+        real(conn)
+    monkeypatch.setattr(db, "_set_up", busy)
+    assert db.connect().execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION and len(tries) == 4
+
+
 def test_first_start_of_many_processes():
     ps = [subprocess.Popen([sys.executable, "-m", "ctxvault", "status"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for _ in range(6)]
     out = [p.communicate(timeout=60) for p in ps]

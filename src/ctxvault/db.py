@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import random
 import re
 import sqlite3
 import time
@@ -88,22 +89,42 @@ def add_columns(conn, table, cols):
 
 
 def connect(path=None, check_same_thread=True) -> sqlite3.Connection:
-    from . import backup, board, capture, connectors, skills
+    from . import backup
     p = path or paths.db_path()
     if str(p) != ":memory:":
         paths.private_home()
     # Many tools open this file at once: wait for a writer instead of failing, and let readers run beside it.
     conn = sqlite3.connect(str(p), timeout=15, check_same_thread=check_same_thread)
     conn.row_factory = sqlite3.Row
-    version = conn.execute("PRAGMA user_version").fetchone()[0]
-    if version > SCHEMA_VERSION:
-        conn.close()
-        raise RuntimeError("this vault was opened by a newer ctxvault; update ctxvault on this computer or tool")
-    if version == SCHEMA_VERSION:  # nothing to set up: start fast, and do not wait for writers
-        conn.execute("PRAGMA synchronous=NORMAL")
-        return conn
-    if path is None and conn.execute("SELECT 1 FROM sqlite_master WHERE name='memories'").fetchone():
-        backup.make(conn, "before-upgrade")
+    backed_up, deadline = False, time.monotonic() + 30
+    while True:
+        try:
+            version = conn.execute("PRAGMA user_version").fetchone()[0]
+            if version > SCHEMA_VERSION:
+                conn.close()
+                raise RuntimeError("this vault was opened by a newer ctxvault; update ctxvault on this computer or tool")
+            if version == SCHEMA_VERSION:  # nothing to set up: start fast, and do not wait for writers
+                conn.execute("PRAGMA synchronous=NORMAL")
+                return conn
+            if path is None and not backed_up and conn.execute("SELECT 1 FROM sqlite_master WHERE name='memories'").fetchone():
+                backup.make(conn, "before-upgrade")
+                backed_up = True
+            _set_up(conn)
+            return conn
+        except sqlite3.OperationalError as e:
+            # Several tools can open a new vault at the same moment. SQLite does not wait when the file is being switched
+            # to WAL, whatever the timeout. Every step can be repeated, so try again.
+            if not re.search("locked|busy|duplicate column", str(e)) or time.monotonic() > deadline:
+                conn.close()
+                raise
+            if conn.in_transaction:
+                conn.rollback()
+            time.sleep(random.uniform(0.02, 0.2))
+
+
+def _set_up(conn):
+    """Create or upgrade the tables. Every step is safe to repeat, and the version is written last."""
+    from . import board, capture, connectors, skills
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")  # safe with WAL, and avoids a disk flush on every write
     conn.executescript(SCHEMA)
@@ -116,7 +137,6 @@ def connect(path=None, check_same_thread=True) -> sqlite3.Connection:
     conn.execute(connectors.SCHEMA)
     add_columns(conn, "connectors", (("read_only", "INTEGER DEFAULT 0"),))
     conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
-    return conn
 
 
 def viewer():
