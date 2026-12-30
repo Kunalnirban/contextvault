@@ -11,43 +11,40 @@ from .identity import Identity
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS connectors(
   id TEXT PRIMARY KEY, account TEXT NOT NULL, client TEXT, token_hash TEXT UNIQUE NOT NULL,
-  created_at REAL, last_used REAL)"""
+  created_at REAL, last_used REAL,
+  read_only INTEGER DEFAULT 0)"""
 
 
 def _hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()  # 256-bit random tokens need no slow hash
 
 
-def create(conn, account: str, client: str = "chatgpt") -> tuple[str, str]:
+def create(conn, account: str, client: str = "chatgpt", read_only: bool = False) -> tuple[str, str]:
     """Returns (id, token)."""
     if not (account or "").strip():
         raise ValueError("a connector needs an account name")
-    conn.execute(SCHEMA)
     cid, token = "c-" + uuid.uuid4().hex[:6], secrets.token_urlsafe(32)
     with conn:
-        conn.execute("INSERT INTO connectors VALUES(?,?,?,?,?,NULL)",
-                     (cid, account.strip()[:60], (client or "remote").strip()[:60], _hash(token), time.time()))
+        conn.execute("INSERT INTO connectors(id,account,client,token_hash,created_at,read_only) VALUES(?,?,?,?,?,?)",
+                     (cid, account.strip()[:60], (client or "remote").strip()[:60], _hash(token), time.time(), int(read_only)))
     return cid, token
 
 
 def resolve(conn, token: str) -> Identity | None:
-    conn.execute(SCHEMA)
-    r = conn.execute("SELECT id,account,client,last_used FROM connectors WHERE token_hash=?", (_hash(token),)).fetchone()
+    r = conn.execute("SELECT id,account,client,last_used,read_only FROM connectors WHERE token_hash=?", (_hash(token),)).fetchone()
     if not r:
         return None
     if time.time() - (r["last_used"] or 0) > 60:  # no write on every request
         with conn:
             conn.execute("UPDATE connectors SET last_used=? WHERE id=?", (time.time(), r["id"]))
-    return Identity(r["account"], r["client"], remote=True)
+    return Identity(r["account"], r["client"], remote=True, read_only=bool(r["read_only"]))
 
 
 def list_all(conn) -> list[dict]:
-    conn.execute(SCHEMA)
-    return [dict(r) for r in conn.execute("SELECT id,account,client,created_at,last_used FROM connectors ORDER BY created_at")]
+    return [dict(r) for r in conn.execute("SELECT id,account,client,created_at,last_used,read_only FROM connectors ORDER BY created_at")]
 
 
 def revoke(conn, cid: str) -> bool:
-    conn.execute(SCHEMA)
     with conn:
         return conn.execute("DELETE FROM connectors WHERE id=?", (cid,)).rowcount > 0
 

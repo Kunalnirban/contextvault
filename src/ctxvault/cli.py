@@ -1,10 +1,11 @@
 import argparse
 import json
 import os
+import sqlite3
 import sys
 import time
 
-from . import capture, __version__, bundle, clients, connectors, db, identity, ingest, paths, permissions
+from . import __version__, backup, capture, bundle, clients, connectors, db, identity, ingest, paths, permissions
 
 
 def _project():
@@ -89,7 +90,7 @@ def _connect(a):
 
 def _connector(a, conn):
     if a.action == "add":
-        cid, tok = connectors.create(conn, a.name, a.client)
+        cid, tok = connectors.create(conn, a.name, a.client, a.read_only)
         base = a.public_url or os.environ.get("CTXVAULT_PUBLIC_URL") or "http://127.0.0.1:8765"
         print(f"{cid}  {a.name}/{a.client}\n{connectors.link(base, tok)}\n"
               "Shown once. Anyone with this link can read and change your vault, so treat it like a password.")
@@ -234,6 +235,7 @@ def main(argv=None):
     s = sub.add_parser("use", help="you switched login: make ACCOUNT active, for one tool or all"); s.add_argument("account"); s.add_argument("--client")
     s = sub.add_parser("connector", help="links for ChatGPT, claude.ai and other computers: add ACCOUNT | list | revoke ID")
     s.add_argument("action", choices=["add", "list", "revoke"]); s.add_argument("name", nargs="?"); s.add_argument("--client", default="chatgpt"); s.add_argument("--public-url")
+    s.add_argument("--read-only", action="store_true", help="the link can look but not change anything")
     s = sub.add_parser("rules", help="tell every agent in a project folder to use the shared board and memory (AGENTS.md)"); s.add_argument("folder", nargs="?", default="."); s.add_argument("--project")
     s = sub.add_parser("task", help="work the board: add TITLE | claim [ID] | set ID | done ID | comment ID TEXT | show ID | rm ID")
     s.add_argument("action", choices=["add", "claim", "set", "done", "comment", "show", "rm"]); s.add_argument("ref", nargs="?"); s.add_argument("text", nargs="?")
@@ -248,6 +250,10 @@ def main(argv=None):
     s = sub.add_parser("mesh", help="split-if-worthwhile multi-agent run (env: OPENROUTER_API_KEY)"); s.add_argument("task")
     s = sub.add_parser("sync", help="merge with other devices via a shared folder"); s.add_argument("folder")
     sub.add_parser("status")
+    s = sub.add_parser("doctor", help="check the vault, its backups, every connection, and that the MCP server answers"); s.add_argument("--fix", action="store_true", help="rebuild the search index")
+    sub.add_parser("backup", help="back up the vault now (one is made each day, 7 are kept)")
+    s = sub.add_parser("restore", help="put a backup back: no name lists them"); s.add_argument("name", nargs="?")
+    sub.add_parser("scrub", help="remove keys and passwords from chats and tasks saved earlier")
     s = sub.add_parser("update"); s.add_argument("id"); s.add_argument("--body"); s.add_argument("--title")
     s = sub.add_parser("tasks", help="show the shared task board"); s.add_argument("--status"); s.add_argument("--project")
     sub.add_parser("grants", help="list granted permissions")
@@ -374,6 +380,25 @@ def main(argv=None):
             capture.quick(conn)
             r = db.resume_conversation(conn, a.conv, a.query, project=a.project or _project(), at=a.at)
             print("nothing found" if not r else db.resume_text(r) if a.text else json.dumps(r, indent=1, default=str))
+        elif a.cmd == "doctor":
+            from . import doctor
+            if a.fix:
+                doctor.fix(conn)
+            rows = doctor.checks(conn)
+            for what, ok, detail in rows:
+                print(f"{'ok  ' if ok else 'FAIL'}  {what:<18} {detail}")
+            return 0 if all(ok for _, ok, _ in rows) else 1
+        elif a.cmd == "backup":
+            print("saved", backup.make(conn))
+        elif a.cmd == "restore":
+            if not a.name:
+                print("\n".join(p.name for p in backup.listing()) or "no backups yet")
+            else:
+                safety = backup.restore(conn, a.name)
+                db.connect().close()  # an older backup may need its tables upgraded
+                print(f"restored {a.name}. What was there before: {safety.name}")
+        elif a.cmd == "scrub":
+            print(f"cleaned {db.scrub(conn)} entries. Backups made earlier still hold the old text: {backup.folder()}")
         elif a.cmd == "capture":
             _capture(a, conn)
         elif a.cmd == "chat":
@@ -428,6 +453,9 @@ def main(argv=None):
         return 2
     except (ValueError, RuntimeError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
+        return 1
+    except sqlite3.Error as e:
+        print(f"error: the vault reported: {e}\nCheck it with: ctxvault doctor", file=sys.stderr)
         return 1
 
 

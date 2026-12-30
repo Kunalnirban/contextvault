@@ -16,17 +16,6 @@ import pytest
 from ctxvault import board, bundle, cli, clients, connectors, db, identity, ingest, permissions, sync
 
 
-@pytest.fixture(autouse=True)
-def home(tmp_path, monkeypatch):
-    monkeypatch.setenv("CTXVAULT_HOME", str(tmp_path / "home"))
-    for v in ("CTXVAULT_ACCOUNT", "CTXVAULT_CLIENT", "CTXVAULT_TOKEN", "CTXVAULT_PROJECT", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "CTXVAULT_PUBLIC_URL"):
-        monkeypatch.delenv(v, raising=False)
-    monkeypatch.setattr("pathlib.Path.home", classmethod(lambda cls: tmp_path / "user"))
-    monkeypatch.setenv("APPDATA", str(tmp_path / "user" / "AppData"))
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "user" / ".config"))
-    return tmp_path
-
-
 # ---------- identity ----------
 def test_switching_login_needs_no_config_edit(monkeypatch):
     identity.use("personal")

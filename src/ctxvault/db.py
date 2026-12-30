@@ -7,7 +7,7 @@ import sqlite3
 import time
 import uuid
 
-from . import identity, paths
+from . import identity, paths, secretscan
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY, label TEXT);
@@ -28,6 +28,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts USING fts5(title, body, tags);
 CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(content);
 """
 
+SCHEMA_VERSION = 2  # raise it with every change to a table; the vault is backed up before it is upgraded
 TYPES = ("fact", "preference", "decision", "session", "note")
 MAX_BODY = 20000
 SECRET_RE = re.compile(
@@ -36,28 +37,11 @@ SECRET_RE = re.compile(
 _CTRL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
-# Unmistakable credential formats only: transcripts are full of harmless `token = x` code that must stay readable.
-_KEY_RE = re.compile(
-    r"sk-[A-Za-z0-9_\-]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abp]-[A-Za-z0-9\-]{10,}"
-    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S)
-
-
-# Chats also hold pasted .env files, links with passwords, and tokens in headers.
-_CHAT_RE = re.compile(
-    r"(?P<k>(?m:^)\s*(?:export\s+)?[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_KEY)[A-Z0-9_]*\s*=\s*)[^\s$<][^\s]{5,}"
-    r"|(?P<u>[a-z][a-z0-9+.-]*://[^\s:/@]+:)[^\s/@]{3,}(?=@)|(?P<b>\bBearer\s+)[A-Za-z0-9._~+/=-]{20,}"
-    r"|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|\bAIza[0-9A-Za-z_-]{35}|\b[sr]k_live_[0-9A-Za-z]{16,}"
-    r"|\bglpat-[0-9A-Za-z_-]{20,}|\bnpm_[0-9A-Za-z]{36}|\bhf_[0-9A-Za-z]{30,}")
-
-
-def redact(text: str) -> str:
-    return text if os.environ.get("CTXVAULT_MODE") == "off" else _KEY_RE.sub("[redacted secret]", text)
-
-
 def redact_chat(text: str) -> str:
-    if os.environ.get("CTXVAULT_MODE") == "off":
-        return text
-    return _CHAT_RE.sub(lambda m: (m["k"] or m["u"] or m["b"] or "") + "[redacted secret]", redact(text))
+    return text if os.environ.get("CTXVAULT_MODE") == "off" else secretscan.scrub(text or "")
+
+
+redact = redact_chat
 
 
 class SecretDetected(ValueError):
@@ -104,13 +88,22 @@ def add_columns(conn, table, cols):
 
 
 def connect(path=None, check_same_thread=True) -> sqlite3.Connection:
-    from . import board, capture, skills
+    from . import backup, board, capture, connectors, skills
     p = path or paths.db_path()
     if str(p) != ":memory:":
-        paths.home().mkdir(parents=True, exist_ok=True)
+        paths.private_home()
     # Many tools open this file at once: wait for a writer instead of failing, and let readers run beside it.
     conn = sqlite3.connect(str(p), timeout=15, check_same_thread=check_same_thread)
     conn.row_factory = sqlite3.Row
+    version = conn.execute("PRAGMA user_version").fetchone()[0]
+    if version > SCHEMA_VERSION:
+        conn.close()
+        raise RuntimeError("this vault was opened by a newer ctxvault; update ctxvault on this computer or tool")
+    if version == SCHEMA_VERSION:  # nothing to set up: start fast, and do not wait for writers
+        conn.execute("PRAGMA synchronous=NORMAL")
+        return conn
+    if path is None and conn.execute("SELECT 1 FROM sqlite_master WHERE name='memories'").fetchone():
+        backup.make(conn, "before-upgrade")
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")  # safe with WAL, and avoids a disk flush on every write
     conn.executescript(SCHEMA)
@@ -120,6 +113,9 @@ def connect(path=None, check_same_thread=True) -> sqlite3.Connection:
     board.ensure(conn)
     conn.executescript(skills.SCHEMA)
     conn.executescript(capture.SCHEMA)
+    conn.execute(connectors.SCHEMA)
+    add_columns(conn, "connectors", (("read_only", "INTEGER DEFAULT 0"),))
+    conn.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
     return conn
 
 
@@ -160,7 +156,7 @@ def save_memory(conn, title, body, type="note", tags=None, conv_id=None,
     if type not in TYPES:
         raise ValueError(f"type must be one of {TYPES}")
     mode = os.environ.get("CTXVAULT_MODE", "strict")  # strict | warn | off
-    if scan and mode == "strict" and SECRET_RE.search(title + "\n" + body):
+    if scan and mode == "strict" and (SECRET_RE.search(title + "\n" + body) or secretscan.found(title + "\n" + body)):
         raise SecretDetected("looks like it contains a secret/credential; not saved")
     if visibility not in ("shared", "private"):
         raise ValueError("visibility must be shared|private")
@@ -327,6 +323,23 @@ def open_chat(conn, conv_id) -> None:
         raise ValueError(f"chat {conv_id} was deleted; use a new conv_id")
     if conn.execute("SELECT 1 FROM conversations WHERE id=?", (conv_id,)).fetchone():
         _chat_row(conn, conv_id)
+
+
+def scrub(conn) -> int:
+    """Apply today's secret rules to chats, tasks and messages saved earlier. Returns how many rows changed."""
+    n = 0
+    for table, key, cols in (("messages", "id", ("content",)), ("conversations", "id", ("title",)), ("agent_messages", "id", ("body",)),
+                             ("tasks", "id", ("title", "description", "result")), ("task_events", "id", ("body",))):
+        for r in conn.execute(f"SELECT {key} AS k,{','.join(cols)} FROM {table}").fetchall():
+            new = {c: secretscan.scrub(r[c]) for c in cols if r[c] and secretscan.scrub(r[c]) != r[c]}
+            if new:
+                with conn:
+                    conn.execute(f"UPDATE {table} SET {','.join(c + '=?' for c in new)} WHERE {key}=?", (*new.values(), r["k"]))
+                    if table == "messages":
+                        conn.execute("DELETE FROM messages_fts WHERE rowid=?", (r["k"],))
+                        conn.execute("INSERT INTO messages_fts(rowid,content) VALUES(?,?)", (r["k"], new["content"]))
+                n += 1
+    return n
 
 
 def set_chat_private(conn, conv_id, on=True) -> None:

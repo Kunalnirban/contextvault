@@ -18,6 +18,7 @@ class Identity:
     account: str | None = None
     client: str | None = None
     remote: bool = False  # came in with a per-account connector token, so no access to this computer's files
+    read_only: bool = False  # a link that may look but not change anything
 
     @property
     def actor(self) -> str:

@@ -21,7 +21,7 @@ def token() -> str:
     f = paths.home() / "http_token"
     if f.exists():
         return f.read_text("utf-8").strip()
-    paths.home().mkdir(parents=True, exist_ok=True)
+    paths.private_home()
     t = secrets.token_urlsafe(32)
     f.write_text(t, "utf-8")
     try:
@@ -126,13 +126,14 @@ def running(port) -> bool:
 
 def _keep_chats_fresh():
     """Copy new chats every minute from the tool folders the owner allowed."""
-    from . import capture, db
+    from . import backup, capture, db
     conn = db.connect()
     while True:
         try:
+            backup.daily(conn)
             capture.run(conn)
         except Exception as e:  # a locked file or database: try again in a minute
-            print(f"ctxvault: could not copy chats: {type(e).__name__}", flush=True)
+            print(f"ctxvault: could not back up or copy chats: {type(e).__name__}", flush=True)
         time.sleep(60)
 
 

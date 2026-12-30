@@ -8,7 +8,7 @@ import time
 import pytest
 
 from ctxvault import bundle, capture, cli, cloud, connectors, db, identity, permissions, sync
-from test_shared import call, home, http, server  # noqa: F401  (fixtures)
+from test_shared import call, http, server  # noqa: F401  (fixtures)
 
 CLAUDE = identity.Identity("personal", "claude-code")
 

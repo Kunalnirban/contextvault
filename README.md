@@ -9,6 +9,7 @@ pip install ".[crypto]"       # from this folder, Python 3.10+
 ctxvault connect all          # asks before editing each tool's config, and saves a backup
 ctxvault dashboard            # board, memory, skills, chats, messages, connections
 ctxvault rules path/to/repo   # tells every agent in that repo to use the shared board (AGENTS.md)
+ctxvault doctor               # checks the vault, and that the MCP server really answers
 ```
 
 If `ctxvault` is not found, use `python -m ctxvault` instead.
@@ -20,6 +21,8 @@ If `ctxvault` is not found, use `python -m ctxvault` instead.
 | Claude Code, Claude Desktop, Cursor, Antigravity, Qwen Code, Codex, Gemini CLI, VS Code, Windsurf | `ctxvault connect TOOL --account NAME`. `connect list` shows the state, `--print` only shows the entry |
 | ChatGPT, claude.ai (web and phone) | `ctxvault connector add NAME --client chatgpt --public-url https://your-host`, then add the printed link as a custom MCP server with no authentication |
 | Another computer | the same link: `ctxvault connect TOOL --url LINK` |
+
+Add `--read-only` to `connector add` for a link that can look but not change anything.
 
 ChatGPT and claude.ai run in the cloud, so they need `ctxvault dashboard` (or `serve-http`) running behind a public https address, such as a Cloudflare Tunnel to port 8765. Whether your ChatGPT plan allows custom servers that can write depends on OpenAI.
 
@@ -89,7 +92,8 @@ Privacy:
 - Nothing is read until you turn a tool on. `ctxvault capture --off TOOL` stops it, `ctxvault capture --skip PROJECT` leaves a project out.
 - Every account and link you connect can read saved chats. `ctxvault chat private ID` limits one to its own account and keeps it out of the hosted account. Folder and Turso sync still carry it to your own devices, so encrypt those.
 - `ctxvault chat rm ID` deletes a chat here and, after a sync, on your other devices and in Turso. A copy already uploaded to the hosted account is not erased by this.
-- Known key formats, `.env` passwords, tokens and passwords in links are removed before saving. This is best effort: do not rely on it for secrets.
+- Known key formats (about 45 services), and passwords and tokens in `.env` lines, JSON, headers, cookies, commands, links and phrases such as "the password is ..." are removed before saving. Tasks and messages are cleaned too. This is best effort: a plain word used as a password cannot always be recognised.
+- `ctxvault scrub` applies the current rules to everything saved earlier.
 
 ## Permissions (nothing is touched without asking)
 
@@ -173,11 +177,23 @@ Put TLS in front (Caddy, nginx or a Cloudflare Tunnel) and add `https://<your-ho
 
 The product page is kunalyadav.co.in/context-vault and the account dashboard is kunalyadav.co.in/account (profile, password, connectors, delete). Both are pages of the website repo (`src/pages/context-vault.js`, `src/pages/account.js`, `src/components/account.js`). Sign-in codes for Context Vault are sent from ctxvault@kunalyadav.co.in.
 
+## Backups and health
+
+- The vault is backed up once a day, and before every upgrade and restore. The newest 7 copies are kept in `backups` inside the vault folder.
+- `ctxvault backup` makes one now. `ctxvault restore` lists them, `ctxvault restore NAME` puts one back and saves the current state first, so a restore can be undone.
+- `ctxvault doctor` checks the database, the search index, backups, disk space, every tool's config, and starts the MCP server and calls it as an AI tool would. `doctor --fix` rebuilds the search index.
+- Backups are on the same disk. For protection against a lost computer, use `ctxvault export vault.enc` or a sync target.
+- An older ctxvault refuses to open a vault that a newer one has upgraded, instead of damaging it. Update every tool's install together.
+
 ## Encryption
 
 `pip install ctxvault[crypto]`, set `CTXVAULT_PASSPHRASE`, export to a `.enc` path. Uses scrypt + Fernet from the `cryptography` package. The live database itself is not encrypted.
 
 ## MCP tools
+
+MCP is the way in for every tool: local ones start `ctxvault serve` (stdio), remote ones use the link (Streamable HTTP). Tools that only read are marked as such, so apps can run them without asking each time; those that delete are marked too. Failures are returned as MCP errors. Answers are capped at 60,000 characters.
+
+Prompts, shown as commands by apps that support them: `resume`, `checkpoint`, `start` (in Claude Code: `/mcp__ctxvault__resume`).
 
 `start_session`, `claim_task`, `comment_task`, `update_memory`, `status`, `send_message`, `read_inbox`, `task_board`, `list_skills`, `use_skill`, `suggest_skills`, `save_skill`, `plan_split`, `mesh_run`, `turso_sync`, `project_context`, `list_projects`, `vault_tree`,
 `list_accounts`, `list_conversations`, `continue_from_account`, `save_memory`, `recall`, `list_recent`, `search_history`, `resume_conversation`, `save_checkpoint`, `save_transcript_chunk`, `handoff`, `bootstrap_project`, `forget`, `export_bundle`, `import_bundle`.
@@ -196,7 +212,8 @@ The product page is kunalyadav.co.in/context-vault and the account dashboard is 
 ## Status and limits
 
 - Tested with `pytest`: everything above, including a remote ChatGPT-style link and a local stdio client sharing one vault through the official MCP client, six agents racing for tasks, and config edits for all nine tools on sample files.
-- Not tested: the connection inside each real app, ChatGPT's and claude.ai's own connector screens, a real Turso database, real models in Mesh, macOS and Linux.
+- Tried in a real app: Antigravity 1.6.0 on Windows, told only "resume", continued a chat that was saved from Codex under another account.
+- Not tried yet: the other real apps, ChatGPT's and claude.ai's own connector screens, a real Turso database, real models in Mesh, macOS and Linux. `.github/workflows/build.yml` tests all three systems once the project is on GitHub.
 - Cursor, VS Code, Windsurf and Claude Desktop chats are not copied by themselves; agents can store them with `save_transcript_chunk`.
 - An agent uses the vault only if it follows its instructions. `ctxvault rules` makes that far more likely.
 - A chat cannot be written back into another account's own chat list; it is loaded into the new chat as context.

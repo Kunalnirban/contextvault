@@ -9,7 +9,7 @@ description = "One shared memory, chat history and task board for all your AI to
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-dependencies = ["mcp>=1.10,<2", "zstandard>=0.22"]
+dependencies = ["mcp>=1.23,<2", "zstandard>=0.22,<1"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

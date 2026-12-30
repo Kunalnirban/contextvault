@@ -8,7 +8,7 @@ import urllib.error
 import pytest
 
 from ctxvault import bundle, cli, db, identity, permissions, skills, sync
-from test_shared import call, home, http, server  # noqa: F401  (fixtures)
+from test_shared import call, http, server  # noqa: F401  (fixtures)
 
 ME = identity.Identity("personal", "cli")
 CURSOR = identity.Identity("work", "cursor")

@@ -17,6 +17,18 @@ def home() -> Path:
     return Path(base) / "ctxvault"
 
 
+def private_home() -> Path:
+    """The vault folder, readable only by this user (Windows user folders already are)."""
+    h = home()
+    if not h.exists():
+        h.mkdir(parents=True, exist_ok=True)
+        try:
+            h.chmod(0o700)
+        except OSError:
+            pass
+    return h
+
+
 def db_path() -> Path:
     return home() / "ctxvault.db"
 

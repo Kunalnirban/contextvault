@@ -38,6 +38,7 @@ def export_to(conn, path, fmt=None, interactive=None, _trusted=False) -> str:
         dst.execute("DROP TABLE IF EXISTS connectors")  # access tokens stay on this computer, even hashed
         dst.execute("DROP TABLE IF EXISTS captured")  # file paths of this computer
         dst.commit()
+        dst.execute("PRAGMA user_version=0")  # so opening it as a vault sets the dropped tables up again
         dst.execute("PRAGMA journal_mode=DELETE")  # a single self-contained file
         dst.execute("VACUUM")  # dropping a table leaves its bytes behind until the file is rebuilt
         dst.close()

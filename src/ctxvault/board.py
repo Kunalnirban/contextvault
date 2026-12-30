@@ -9,6 +9,8 @@ import json
 import time
 import uuid
 
+from .secretscan import scrub
+
 BOARD_SCHEMA = """
 CREATE TABLE IF NOT EXISTS agent_messages(
   id INTEGER PRIMARY KEY AUTOINCREMENT, to_agent TEXT, from_agent TEXT, topic TEXT, body TEXT,
@@ -56,7 +58,7 @@ def send_message(conn, to, topic, body, sender="unknown", project=None):
     with conn:
         cur = conn.execute(
             "INSERT INTO agent_messages(to_agent,from_agent,topic,body,ts,uid,project) VALUES(?,?,?,?,?,?,?)",
-            (to, sender, (topic or "")[:100], (body or "")[:5000], time.time(), uuid.uuid4().hex[:16], project))
+            (to, sender, scrub(topic or "")[:100], scrub(body or "")[:5000], time.time(), uuid.uuid4().hex[:16], project))
     return cur.lastrowid
 
 
@@ -93,7 +95,7 @@ def _task(row):
 
 def _event(conn, task_id, actor, kind, body=""):
     conn.execute("INSERT INTO task_events VALUES(?,?,?,?,?,?)",
-                 (uuid.uuid4().hex, task_id, time.time(), actor or "unknown", kind, (body or "")[:5000]))
+                 (uuid.uuid4().hex, task_id, time.time(), actor or "unknown", kind, scrub(body or "")[:5000]))
 
 
 def new_id():
@@ -112,8 +114,8 @@ def upsert_task(conn, id=None, title=None, owner=None, status=None, depends_on=N
         raise ValueError("title is empty")
     id = id or new_id()
     now = time.time()
-    given = {"title": title and title[:200], "owner": owner, "status": status, "result": result, "project": project,
-             "description": description and description[:20000], "priority": priority,
+    given = {"title": title and scrub(title)[:200], "owner": owner, "status": status, "result": result and scrub(result)[:20000], "project": project,
+             "description": description and scrub(description)[:20000], "priority": priority,
              "depends_on": json.dumps(depends_on) if depends_on is not None else None,
              "labels": json.dumps(sorted(set(labels))) if labels is not None else None}
     given = {k: v for k, v in given.items() if v is not None}

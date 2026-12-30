@@ -201,7 +201,7 @@ const drawers = {
         c.account || el("span", {cls: "dim"}, "Not set"),
         c.state === "connected" ? btn("Switch account", () => useDialog(c)) : c.installed ? el("code", {}, `ctxvault connect ${c.client}`) : ""]))),
       el("section", {}, el("h2", {}, "Links for ChatGPT, claude.ai and other computers"),
-        info.connectors.length ? table(["Account", "Tool", "Last used", ""], info.connectors.map(c => [c.account, c.client, when(c.last_used),
+        info.connectors.length ? table(["Account", "Tool", "Last used", ""], info.connectors.map(c => [c.account, c.client + (c.read_only ? " (read only)" : ""), when(c.last_used),
           btn("Revoke", act(async () => { if (confirm(`Revoke the link for ${c.account}/${c.client}? It stops working at once.`)) { await api("/connectors/" + c.id, "DELETE"); draw(); } }), "bad")]))
           : el("p", {cls: "dim"}, "No links yet."), el("p", {}, btn("Create link", linkDialog, "main"))),
       el("section", {}, el("h2", {}, "Accounts"), info.accounts.length ? table(["Account", "Chats", "Memories", ""], info.accounts.map(a => [a.account, String(a.conversations), String(a.memories),
@@ -314,7 +314,7 @@ function useDialog(c) {
     field("Account name", el("input", {name: "account", required: true, value: c.account || ""}))], async d => { await api("/use", "POST", {...d, client: c.client}); }, "Switch");
 }
 function linkDialog() {
-  form("Create link", [el("div", {cls: "two"}, field("Account", el("input", {name: "account", required: true, placeholder: "personal"})), field("Tool", el("input", {name: "client", required: true, value: "chatgpt"}))),
+  form("Create link", [el("div", {cls: "two"}, field("Account", el("input", {name: "account", required: true, placeholder: "personal"})), field("Tool", el("input", {name: "client", required: true, value: "chatgpt"}))), field("Access", el("select", {name: "read_only"}, el("option", {value: ""}, "Read and write"), el("option", {value: "1"}, "Read only")),
     field("Public https address of this server", el("input", {name: "base", type: "url", placeholder: "https://vault.example.com", value: info.public_url || ""})),
     el("p", {cls: "dim", style: "margin:0"}, "ChatGPT and claude.ai run in the cloud, so they need a public https address that forwards to this server.")],
   async d => {

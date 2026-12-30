@@ -50,6 +50,8 @@ def _api(fn, owner=False, fetch=None):
                 return JSONResponse({"error": "expected a JSON object"}, 400)
         tok = identity.bind(ident)
         try:
+            if ident.read_only and request.method != "GET":
+                raise Forbidden("this link can only read")
             if owner and ident.remote:
                 raise Forbidden("only the vault owner can do this")
             if fetch:  # slow downloads run beside the server, not in it
@@ -204,7 +206,8 @@ def message_new(c, req, body, me):
 
 
 def connector_new(c, req, body, me):
-    cid, tok = connectors.create(c, str(body.get("account") or ""), str(body.get("client") or "chatgpt"))
+    cid, tok = connectors.create(c, str(body.get("account") or ""), str(body.get("client") or "chatgpt"),
+                                 bool(body.get("read_only")))
     base = str(body.get("base") or os.environ.get("CTXVAULT_PUBLIC_URL") or req.base_url)
     return {"id": cid, "url": connectors.link(base, tok)}
 
